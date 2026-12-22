@@ -263,5 +263,11 @@ export default [
   "kind": "Study Guide",
   "at": "2026-12-01T03:15:50Z",
   "by": "Ezra"
+ },
+ {
+  "reservation": "pmxy7k7ixbud6",
+  "kind": "Study Guide",
+  "at": "2026-12-22T05:09:34Z",
+  "by": "Ezra"
  }
 ];
