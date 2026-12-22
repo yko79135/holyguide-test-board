@@ -293,5 +293,11 @@ export default [
   "kind": "Practice Test",
   "at": "2026-12-22T05:12:34Z",
   "by": "Ezra"
+ },
+ {
+  "reservation": "pmxy7kdu199ut",
+  "kind": "Study Guide",
+  "at": "2026-12-22T05:13:51Z",
+  "by": "Ezra"
  }
 ];
