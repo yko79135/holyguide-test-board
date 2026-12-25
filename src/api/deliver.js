@@ -82,7 +82,7 @@ export default async function handler(req, res) {
     };
 
     const rows = await sql`
-      select p.id, p.subject, p.course, p.chapter, p.geometry_mode,
+      select p.id, p.student_id, p.subject, p.course, p.chapter, p.geometry_mode,
              to_char(p.test_date,'YYYY-MM-DD') as test_date,
              p.test_period, p.test_period_end, to_char(p.test_time,'HH24:MI') as test_time,
              to_char(p.last_check,'YYYY-MM-DD') as last_check,
@@ -145,6 +145,31 @@ export default async function handler(req, res) {
         });
         continue;
       }
+      /* A second booking of a chapter this student already got material for
+         (Joseph's one-off retake, a moved test re-booked as a new row) needs
+         nothing new: the practice test or study guide already went out under
+         the first row. Without this the board mailed Mr. Ko "No Practice Test
+         yet" every morning for Yoonchan's Ch.3 retake (Dec 2026). */
+      const chapNo = (c) => (String(c || '').match(/\d+/) || [''])[0].replace(/^0+/, '');
+      const earlier = await sql`
+        select id, to_char(sent_at,'YYYY-MM-DD') as sent_at, chapter
+          from proposals
+         where student_id = ${row.student_id} and subject = ${row.subject}
+           and id <> ${row.id} and delivery_status = 'sent'`;
+      const twin = earlier.find((e) => chapNo(e.chapter) && chapNo(e.chapter) === chapNo(row.chapter));
+      if (twin) {
+        if (!dryRun) {
+          await sql`
+            update proposals
+               set delivery_status = 'sent', claimed_at = null,
+                   sent_at = coalesce(${twin.sent_at}::date, ${today}::date), last_check = ${today}::date
+             where id = ${row.id} and delivery_status <> 'sent'`;
+        }
+        out.skipped.push({ id: row.id, student: row.student_name,
+          reason: 'same chapter already sent for booking ' + twin.id });
+        continue;
+      }
+
       const course =
         row.course || (row.subject === 'Math' ? row.math_course : row.science_course);
       const wanted = kind + ' — ' + course + ' ' + row.chapter;
@@ -171,24 +196,13 @@ export default async function handler(req, res) {
         }
         out.missing.push(entry);
         if (!dryRun) {
-          const firstLookToday = row.last_check !== today;
+          /* No email to Mr. Ko any more (Joseph, 2026-12-25: "fix the board so
+             that it doesn't keep sending me misnomers"). Ezra sends the study
+             guides and practice tests from OneDrive and reports anything truly
+             missing in Discord; this lookup only sees the shared Drive folder,
+             so its "nothing in Drive" mail was wrong more often than right.
+             The miss is still recorded in delivery_runs. */
           await sql`update proposals set last_check = ${today}::date where id = ${row.id}`;
-          if (firstLookToday) {
-            await sendEmail({
-              to: CONFIG.notifyEmail,
-              subject: 'No ' + kind + ' yet for ' + row.student_name + '’s ' + row.chapter + ' test',
-              lines: [
-                row.student_name + '’s test is on ' + whenLabel(row) + ' and there is nothing to send.',
-                '',
-                'Looking for: ' + wanted,
-                row.geometry_mode ? 'Format the student chose: ' + geometryModeLabel(row.geometry_mode) : '',
-                'Nothing in Drive matches that chapter and course.',
-                '',
-                'The board will look again tomorrow morning and send it the moment it exists.',
-                CONFIG.appUrl,
-              ],
-            });
-          }
         }
         continue;
       }
