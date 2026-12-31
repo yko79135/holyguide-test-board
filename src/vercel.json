@@ -1,5 +1,14 @@
 {
   "crons": [
-    { "path": "/api/deliver", "schedule": "0 22 * * *" }
+    {
+      "path": "/api/deliver",
+      "schedule": "0 22 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/change",
+      "destination": "/change.html"
+    }
   ]
 }

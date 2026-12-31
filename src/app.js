@@ -458,6 +458,7 @@
       + '<div class="role">'+esc(me.email)+'</div></div>'
       + '<button class="btn ghost sm" data-act="signout">Sign out</button></div></header>';
 
+    h += '<p class="hint" style="margin-top:14px"><a href="/change">'+(me.role==="teacher"?"Schedule change requests":"과외나 시험 시간을 바꿔야 해? 여기서 신청해")+'</a></p>';
     h += '<div class="stack">'+nextUpHTML()+(me.role==="teacher"?teacherView():studentView())+'</div>';
     h += '<footer><span>'+(busy?"Saving…":"Saved automatically")+'</span>'
       + '<span>Today is '+esc(fmtLong(today()))+' (Seoul)</span></footer></div>';
